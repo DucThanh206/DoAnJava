@@ -1,0 +1,21 @@
+# Cấu hình kết nối riêng của từng máy (KHÔNG đưa lên Git)
+db.properties
+
+# Build
+target/
+out/
+bin/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+nbproject/private/
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
