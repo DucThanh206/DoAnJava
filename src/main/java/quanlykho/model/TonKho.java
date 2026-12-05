@@ -33,4 +33,13 @@ public class TonKho {
 
     public Date getHanSuDung() { return hanSuDung; }
     public void setHanSuDung(Date hanSuDung) { this.hanSuDung = hanSuDung; }
+
+    // Hàm kiểm tra hạn sử dụng (theo yêu cầu phân công)
+    public boolean kiemTraHanSuDung() {
+        if (this.hanSuDung == null) {
+            return false; // Không có hạn thì coi như không hết hạn
+        }
+        java.util.Date today = new java.util.Date();
+        return this.hanSuDung.before(today); // Trả về true nếu đã hết hạn
+    }
 }

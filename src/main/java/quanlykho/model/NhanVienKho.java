@@ -48,6 +48,24 @@ public class NhanVienKho extends NhanVien {
 
     // =========================================================================
     // VÙNG MỞ RỘNG CHO CÁC THÀNH VIÊN KHÁC (TV2, TV3, TV4)
-    // Chỉ thêm phương thức mới bên dưới dòng này, không sửa phần của TV5 ở trên.
     // =========================================================================
+
+    // --- CODE CỦA TV3: TÍNH NĂNG 3 (LÊN KỆ) ---
+    public boolean sapXepHang(TonKho tonKho, ViTriKe viTriKe) {
+        try {
+            quanlykho.dao.TonKhoDAO tonKhoDAO = new quanlykho.dao.TonKhoDAO();
+            quanlykho.dao.ViTriKeDAO viTriKeDAO = new quanlykho.dao.ViTriKeDAO();
+
+            // 1. Cập nhật Mã vị trí cho tồn kho
+            boolean updateTonKho = tonKhoDAO.capNhatViTri(tonKho.getMaTonKho(), viTriKe.getMaViTri());
+
+            // 2. Cập nhật Trạng thái kệ thành "Có hàng"
+            boolean updateKe = viTriKeDAO.capNhatTrangThai(viTriKe.getMaViTri(), "Có hàng");
+
+            return updateTonKho && updateKe;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
 }
