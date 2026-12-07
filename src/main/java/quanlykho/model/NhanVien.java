@@ -66,6 +66,17 @@ public class NhanVien {
         this.trangThai = trangThai;
     }
 
+    /** Cập nhật thông tin chung của nhân viên (Bài 2c). */
+    public void capNhatThongTin(String hoTen, String soDienThoai) {
+        this.hoTen = hoTen;
+        this.soDienThoai = soDienThoai;
+    }
+
+    /** Cập nhật trạng thái làm việc của nhân viên (Bài 2c). */
+    public void capNhatTrangThai(String trangThai) {
+        this.trangThai = trangThai;
+    }
+
     @Override
     public String toString() {
         return String.format("NhanVien{ma='%s', hoTen='%s', sdt='%s', ngayVaoLam=%s, trangThai='%s'}",

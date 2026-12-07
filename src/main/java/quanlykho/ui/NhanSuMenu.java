@@ -39,9 +39,10 @@ public final class NhanSuMenu {
             System.out.println("9. Chấm công ra (Check-out)");
             System.out.println("10. Xem bảng chấm công");
             System.out.println("11. Thống kê chấm công theo tháng");
+            System.out.println("12. Phân công công việc cho Nhân viên kho");
             System.out.println("0. Quay lại menu chính");
 
-            int chon = NhapLieu.docSoNguyen("Chọn chức năng", 0, 11);
+            int chon = NhapLieu.docSoNguyen("Chọn chức năng", 0, 12);
             switch (chon) {
                 case 1 -> xemTatCaNhanVien();
                 case 2 -> xemDanhSachThuKho();
@@ -54,6 +55,7 @@ public final class NhanSuMenu {
                 case 9 -> chamCongRa();
                 case 10 -> xemBangChamCong();
                 case 11 -> thongKeTheoThang();
+                case 12 -> phanCongCongViec();
                 case 0 -> {
                     return;
                 }
@@ -151,7 +153,7 @@ public final class NhanSuMenu {
         String hoTen = NhapLieu.docChuoiKhongRong("Họ tên");
         String sdt = NhapLieu.docChuoi("Số điện thoại");
         LocalDate ngayVaoLam = NhapLieu.docNgay("Ngày vào làm");
-        String congViec = NhapLieu.docChuoiKhongRong("Công việc chính");
+        String congViec = chonCongViecChinh();
         String maThuKho = NhapLieu.docChuoiKhongRong("Mã thủ kho quản lý");
 
         NhanVienKho nvk = new NhanVienKho(ma, hoTen, sdt.isEmpty() ? null : sdt,
@@ -355,6 +357,34 @@ public final class NhanSuMenu {
             NhapLieu.inLoi("Lỗi thống kê: " + e.getMessage());
         }
         NhapLieu.tamDung();
+    }
+
+    private static void phanCongCongViec() {
+        NhapLieu.inTieuDe("Phân công công việc cho Nhân viên kho");
+        String maThuKho = NhapLieu.docChuoiKhongRong("Mã thủ kho phân công (vd: TK01)");
+        String maNV = NhapLieu.docChuoiKhongRong("Mã nhân viên kho (vd: NV01)");
+        String congViec = chonCongViecChinh();
+        try {
+            NhanVienKho nvk = SERVICE.phanCongCongViec(maThuKho, maNV, congViec);
+            NhapLieu.inThanhCong("Đã phân công '" + nvk.getCongViecChinh() + "' cho "
+                    + nvk.getMaNhanVien() + " (" + nvk.getHoTen() + "), Thủ kho quản lý: " + nvk.getMaThuKhoQuanLy());
+        } catch (IllegalArgumentException | SQLException e) {
+            NhapLieu.inLoi(e.getMessage());
+        }
+        NhapLieu.tamDung();
+    }
+
+    private static String chonCongViecChinh() {
+        System.out.println("Chọn công việc chính:");
+        System.out.println("  1. Nhập hàng");
+        System.out.println("  2. Xuất hàng");
+        System.out.println("  3. Sắp xếp kệ");
+        int chon = NhapLieu.docSoNguyen("Chọn công việc", 1, 3);
+        return switch (chon) {
+            case 1 -> "Nhập hàng";
+            case 2 -> "Xuất hàng";
+            default -> "Sắp xếp kệ";
+        };
     }
 
     private static void inDanhSachNhanVien(List<NhanVien> ds) {

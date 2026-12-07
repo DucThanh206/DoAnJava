@@ -39,6 +39,14 @@ public class ThuKho extends NhanVien {
         this.maKhoPhuTrach = maKhoPhuTrach;
     }
 
+    /** Giao công việc chính cho nhân viên kho phụ trách (Bài 2c). */
+    public void phanCongCongViec(NhanVienKho nhanVienKho, String congViecChinh) {
+        if (nhanVienKho != null) {
+            nhanVienKho.setCongViecChinh(congViecChinh);
+            nhanVienKho.setMaThuKhoQuanLy(getMaNhanVien());
+        }
+    }
+
     @Override
     public String toString() {
         return String.format("ThuKho{ma='%s', hoTen='%s', sdt='%s', ngayVaoLam=%s, trangThai='%s', ngayBoNhiem=%s, maKho='%s'}",

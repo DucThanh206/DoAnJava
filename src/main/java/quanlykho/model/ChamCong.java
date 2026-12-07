@@ -77,6 +77,26 @@ public class ChamCong {
         this.trangThai = trangThai;
     }
 
+    /** Ghi nhận thông tin chấm công trong ngày (Bài 2c). */
+    public void ghiNhanChamCong(LocalDate ngayLam, LocalTime gioVao, LocalTime gioRa) {
+        this.ngayLam = ngayLam;
+        this.gioVao = gioVao;
+        this.gioRa = gioRa;
+        this.trangThai = tinhTrangThai();
+    }
+
+    /** Xác định trạng thái Đúng giờ / Đi trễ / Vắng theo giờ quy định 08:00 (Bài 2c). */
+    public String tinhTrangThai() {
+        if (gioVao == null) {
+            this.trangThai = "Vắng";
+        } else if (gioVao.isAfter(LocalTime.of(8, 0))) {
+            this.trangThai = "Đi trễ";
+        } else {
+            this.trangThai = "Đúng giờ";
+        }
+        return this.trangThai;
+    }
+
     @Override
     public String toString() {
         return String.format("ChamCong{ma='%s', maNV='%s', ngayLam=%s, gioVao=%s, gioRa=%s, trangThai='%s'}",
