@@ -80,4 +80,10 @@ public class NhanVienKho extends NhanVien {
         }
         phieuNhap.xacNhanNhapKho();
     }
+
+    // --- CODE CỦA TV4: TÍNH NĂNG 5 (XUẤT HÀNG) ---
+    public boolean thucHienXuatHang(PhieuXuat phieu) {
+        return new quanlykho.service.XuatHangService()
+                .thucHienXuatHang(this, phieu);
+    }
 }

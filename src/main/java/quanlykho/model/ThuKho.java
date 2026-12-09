@@ -40,6 +40,7 @@ public class ThuKho extends NhanVien {
         this.maKhoPhuTrach = maKhoPhuTrach;
     }
 
+    // TV5 - Phân công công việc cho nhân viên kho
     /** Giao công việc chính cho nhân viên kho phụ trách. */
     public void phanCongCongViec(NhanVienKho nhanVienKho, String congViecChinh) {
         if (nhanVienKho == null) {
@@ -67,5 +68,10 @@ public class ThuKho extends NhanVien {
             throw new IllegalArgumentException("Phiếu nhập không được để trống.");
         }
         phieuNhap.duyet();
+    }
+
+    // --- CODE CỦA TV4: TÍNH NĂNG 5 (XUẤT HÀNG) ---
+    public boolean duyetPhieuXuat(PhieuXuat phieu) {
+        return new quanlykho.service.XuatHangService().duyetPhieuXuat(this, phieu);
     }
 }
