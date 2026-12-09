@@ -13,6 +13,8 @@ import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -116,13 +118,31 @@ public class NhanSuService {
         return nhanVienDAO.capNhatTrangThai(maNhanVien, trangThaiMoi);
     }
 
+    /**
+     * Thủ kho phân công công việc chính (Nhập hàng / Xuất hàng / Sắp xếp kệ) cho Nhân viên kho.
+     */
+    public NhanVienKho phanCongCongViec(String maThuKho, String maNhanVienKho, String congViecChinh)
+            throws SQLException {
+        ThuKho tk = thuKhoDAO.timTheoMa(maThuKho);
+        if (tk == null) {
+            throw new IllegalArgumentException("Không tìm thấy thủ kho '" + maThuKho + "'.");
+        }
+        NhanVienKho nvk = nhanVienKhoDAO.timTheoMa(maNhanVienKho);
+        if (nvk == null) {
+            throw new IllegalArgumentException("Không tìm thấy nhân viên kho '" + maNhanVienKho + "'.");
+        }
+        tk.phanCongCongViec(nvk, congViecChinh);
+        nhanVienKhoDAO.capNhat(nvk);
+        return nvk;
+    }
+
     public ChamCong chamCongVao(String maChamCong, String maNhanVien, LocalDate ngayLam, LocalTime gioVao)
             throws SQLException {
         NhanVien nv = nhanVienDAO.timTheoMa(maNhanVien);
         if (nv == null) {
             throw new IllegalArgumentException("Không tìm thấy nhân viên '" + maNhanVien + "'.");
         }
-        if ("Nghỉ việc".equalsIgnoreCase(nv.getTrangThai())) {
+        if ("Nghỉ việc".equalsIgnoreCase(nv.getTrangThai()) || "Đã nghỉ".equalsIgnoreCase(nv.getTrangThai())) {
             throw new IllegalArgumentException("Nhân viên '" + maNhanVien + "' đã nghỉ việc, không thể chấm công.");
         }
         if (chamCongDAO.timTheoMa(maChamCong) != null) {
@@ -131,8 +151,8 @@ public class NhanSuService {
         if (chamCongDAO.timTheoNhanVienVaNgay(maNhanVien, ngayLam) != null) {
             throw new IllegalArgumentException("Nhân viên '" + maNhanVien + "' đã chấm công vào ngày " + ngayLam + ".");
         }
-        String trangThai = gioVao.isAfter(GIO_CHUAN_VAO) ? "Đi muộn" : "Đúng giờ";
-        ChamCong cc = new ChamCong(maChamCong, maNhanVien, ngayLam, gioVao, null, trangThai);
+        ChamCong cc = new ChamCong(maChamCong, maNhanVien, ngayLam, gioVao, null, null);
+        cc.tinhTrangThai();
         chamCongDAO.them(cc);
         return cc;
     }
@@ -146,17 +166,17 @@ public class NhanSuService {
         if (cc.getGioVao() != null && gioRa.isBefore(cc.getGioVao())) {
             throw new IllegalArgumentException("Giờ ra (" + gioRa + ") không thể trước giờ vào (" + cc.getGioVao() + ").");
         }
-        boolean diMuon = cc.getGioVao() != null && cc.getGioVao().isAfter(GIO_CHUAN_VAO);
+        boolean diTre = cc.getGioVao() != null && cc.getGioVao().isAfter(GIO_CHUAN_VAO);
         boolean veSom = gioRa.isBefore(GIO_CHUAN_RA);
         String trangThai;
-        if (diMuon && veSom) {
-            trangThai = "Đi muộn - Về sớm";
-        } else if (diMuon) {
-            trangThai = "Đi muộn";
+        if (diTre && veSom) {
+            trangThai = "Đi trễ - Về sớm";
+        } else if (diTre) {
+            trangThai = "Đi trễ";
         } else if (veSom) {
             trangThai = "Về sớm";
         } else {
-            trangThai = "Đủ công";
+            trangThai = "Đúng giờ";
         }
         chamCongDAO.capNhatGioRa(cc.getMaChamCong(), gioRa, trangThai);
         cc.setGioRa(gioRa);
@@ -169,7 +189,24 @@ public class NhanSuService {
     }
 
     public List<ChamCong> layChamCongTheoNgay(LocalDate ngayLam) throws SQLException {
-        return chamCongDAO.layTheoNgay(ngayLam);
+        List<ChamCong> dsTrongNgay = chamCongDAO.layTheoNgay(ngayLam);
+        Map<String, ChamCong> theoMaNv = new HashMap<>();
+        for (ChamCong cc : dsTrongNgay) {
+            theoMaNv.put(cc.getMaNhanVien(), cc);
+        }
+        List<ChamCong> ketQua = new ArrayList<>();
+        for (NhanVien nv : nhanVienDAO.layTatCa()) {
+            if ("Nghỉ việc".equalsIgnoreCase(nv.getTrangThai()) || "Đã nghỉ".equalsIgnoreCase(nv.getTrangThai())) {
+                continue;
+            }
+            ChamCong cc = theoMaNv.get(nv.getMaNhanVien());
+            if (cc != null) {
+                ketQua.add(cc);
+            } else {
+                ketQua.add(new ChamCong("-", nv.getMaNhanVien(), ngayLam, null, null, "Vắng"));
+            }
+        }
+        return ketQua;
     }
 
     public List<ChamCong> layChamCongTheoThang(int thang, int nam) throws SQLException {
@@ -186,7 +223,7 @@ public class NhanSuService {
             ThongKeNhanVien tk = ketQua.computeIfAbsent(cc.getMaNhanVien(), ThongKeNhanVien::new);
             tk.soNgayCong++;
             String tt = cc.getTrangThai() != null ? cc.getTrangThai() : "";
-            if (tt.contains("Đi muộn")) {
+            if (tt.contains("Đi trễ") || tt.contains("Đi muộn")) {
                 tk.soLanDiMuon++;
             }
             if (tt.contains("Về sớm")) {

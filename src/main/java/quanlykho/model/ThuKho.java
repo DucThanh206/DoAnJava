@@ -46,6 +46,7 @@ public class ThuKho extends NhanVien {
         if (nhanVienKho == null) {
             throw new IllegalArgumentException("Nhân viên kho không được để trống.");
         }
+
         nhanVienKho.setCongViecChinh(congViecChinh);
         nhanVienKho.setMaThuKhoQuanLy(getMaNhanVien());
     }
