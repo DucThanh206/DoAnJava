@@ -1,3 +1,4 @@
+
 package quanlykho.model;
 
 import java.time.LocalDate;
@@ -5,7 +6,6 @@ import java.time.LocalDate;
 /**
  * Lớp đại diện cho bảng thu_kho (kế thừa từ NhanVien).
  * Người phụ trách: TV5.
- * Lưu ý: TV2, TV3, TV4 chỉ thêm phương thức của mình vào cuối lớp (trong khối ghi chú riêng).
  */
 public class ThuKho extends NhanVien {
 
@@ -39,6 +39,15 @@ public class ThuKho extends NhanVien {
         this.maKhoPhuTrach = maKhoPhuTrach;
     }
 
+    /** Giao công việc chính cho nhân viên kho phụ trách. */
+    public void phanCongCongViec(NhanVienKho nhanVienKho, String congViecChinh) {
+        if (nhanVienKho == null) {
+            throw new IllegalArgumentException("Nhân viên kho không được để trống.");
+        }
+        nhanVienKho.setCongViecChinh(congViecChinh);
+        nhanVienKho.setMaThuKhoQuanLy(getMaNhanVien());
+    }
+
     @Override
     public String toString() {
         return String.format("ThuKho{ma='%s', hoTen='%s', sdt='%s', ngayVaoLam=%s, trangThai='%s', ngayBoNhiem=%s, maKho='%s'}",
@@ -48,6 +57,13 @@ public class ThuKho extends NhanVien {
 
     // =========================================================================
     // VÙNG MỞ RỘNG CHO CÁC THÀNH VIÊN KHÁC (TV2, TV3, TV4)
-    // Chỉ thêm phương thức mới bên dưới dòng này, không sửa phần của TV5 ở trên.
     // =========================================================================
+
+    // TV2 - Tính năng nhập hàng
+    public void duyetPhieuNhap(PhieuNhap phieuNhap) {
+        if (phieuNhap == null) {
+            throw new IllegalArgumentException("Phiếu nhập không được để trống.");
+        }
+        phieuNhap.duyet();
+    }
 }

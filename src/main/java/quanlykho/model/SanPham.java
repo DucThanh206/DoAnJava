@@ -1,3 +1,4 @@
+
 package quanlykho.model;
 
 public class SanPham {
@@ -28,9 +29,11 @@ public class SanPham {
                                 String yeuCauBaoQuanMoi) {
         SanPham capNhat = new SanPham(maSanPham, tenMoi, donViTinhMoi,
                 mucTonToiThieuMoi, yeuCauBaoQuanMoi);
+
         if (!capNhat.kiemTraThongTinHopLe()) {
             throw new IllegalArgumentException("Thông tin sản phẩm không hợp lệ.");
         }
+
         tenSanPham = tenMoi.trim();
         donViTinh = donViTinhMoi.trim();
         mucTonToiThieu = mucTonToiThieuMoi;
