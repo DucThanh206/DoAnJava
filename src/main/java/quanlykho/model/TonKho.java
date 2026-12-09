@@ -42,4 +42,8 @@ public class TonKho {
         java.util.Date today = new java.util.Date();
         return this.hanSuDung.before(today); // Trả về true nếu đã hết hạn
     }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/tv3-len-ke

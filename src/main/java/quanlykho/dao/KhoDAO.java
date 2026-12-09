@@ -44,4 +44,8 @@ public class KhoDAO {
         }
         return list;
     }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/tv3-len-ke

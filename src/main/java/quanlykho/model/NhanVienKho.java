@@ -6,6 +6,7 @@ import java.time.LocalDate;
 /**
  * Lớp đại diện cho bảng nhan_vien_kho (kế thừa từ NhanVien).
  * Người phụ trách: TV5.
+ * Lưu ý: TV2, TV3, TV4 chỉ thêm phương thức của mình vào cuối lớp (trong khối ghi chú riêng).
  */
 public class NhanVienKho extends NhanVien {
 

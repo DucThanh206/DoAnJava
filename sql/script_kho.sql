@@ -141,4 +141,8 @@ CREATE TABLE chi_tiet_phieu_xuat (
                                      so_luong_xuat INT NOT NULL CHECK (so_luong_xuat > 0),
                                      CONSTRAINT fk_ctpx_phieuxuat FOREIGN KEY (ma_phieu_xuat) REFERENCES phieu_xuat(ma_phieu_xuat),
                                      CONSTRAINT fk_ctpx_tonkho FOREIGN KEY (ma_ton_kho) REFERENCES ton_kho(ma_ton_kho)
+<<<<<<< HEAD
 ) ENGINE=InnoDB;
+=======
+) ENGINE=InnoDB;
+>>>>>>> origin/tv3-len-ke

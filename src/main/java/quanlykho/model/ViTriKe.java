@@ -36,4 +36,8 @@ public class ViTriKe {
 
     public String getTrangThai() { return trangThai; }
     public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/tv3-len-ke

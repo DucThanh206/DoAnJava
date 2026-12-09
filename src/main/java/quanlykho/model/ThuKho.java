@@ -6,6 +6,7 @@ import java.time.LocalDate;
 /**
  * Lớp đại diện cho bảng thu_kho (kế thừa từ NhanVien).
  * Người phụ trách: TV5.
+ * Lưu ý: TV2, TV3, TV4 chỉ thêm phương thức của mình vào cuối lớp (trong khối ghi chú riêng).
  */
 public class ThuKho extends NhanVien {
 
@@ -57,6 +58,7 @@ public class ThuKho extends NhanVien {
 
     // =========================================================================
     // VÙNG MỞ RỘNG CHO CÁC THÀNH VIÊN KHÁC (TV2, TV3, TV4)
+    // Chỉ thêm phương thức mới bên dưới dòng này, không sửa phần của TV5 ở trên.
     // =========================================================================
 
     // TV2 - Tính năng nhập hàng

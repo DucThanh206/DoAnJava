@@ -21,4 +21,8 @@ public class Kho {
 
     public String getDiaChi() { return diaChi; }
     public void setDiaChi(String diaChi) { this.diaChi = diaChi; }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/tv3-len-ke
