@@ -97,16 +97,20 @@ public final class BaoQuanMenu {
 
         KhoDAO khoDAO = new KhoDAO();
         List<ViTriKe> dsKe = khoDAO.layDanhSachViTri(maKho);
-        System.out.println("Các kệ trống phù hợp:");
+        System.out.println("Các kệ phù hợp:");
         boolean coKe = false;
         for (ViTriKe ke : dsKe) {
-            if ("Trống".equalsIgnoreCase(ke.getTrangThai())
+            boolean trangThaiHopLe = "Trống".equalsIgnoreCase(ke.getTrangThai())
+                    || "Có hàng".equalsIgnoreCase(ke.getTrangThai());
+            if (trangThaiHopLe
+                    && !ke.getMaViTri().equalsIgnoreCase(tonChon.maViTri())
                     && BaoQuanService.cungLoaiBaoQuan(tonChon.yeuCauBaoQuan(), ke.getLoaiBaoQuan())) {
-                System.out.printf("%s | %s | Tầng %d | %s%n", ke.getMaViTri(), ke.getDayKe(), ke.getTang(), ke.getLoaiBaoQuan());
+                System.out.printf("%s | %s | Tầng %d | %s | Trạng thái: %s%n",
+                        ke.getMaViTri(), ke.getDayKe(), ke.getTang(), ke.getLoaiBaoQuan(), ke.getTrangThai());
                 coKe = true;
             }
         }
-        if (!coKe) { NhapLieu.inLoi("Không có kệ trống phù hợp trong kho đã chọn."); return; }
+        if (!coKe) { NhapLieu.inLoi("Không có kệ phù hợp trong kho đã chọn."); return; }
         String maKe = NhapLieu.docChuoiKhongRong("Nhập mã kệ mới");
         if (!NhapLieu.xacNhan("Xác nhận di chuyển " + maTon + " sang " + maKe + "?")) return;
         if (service.diChuyenHang(maKho, maTon, maKe)) NhapLieu.inThanhCong("Đã di chuyển hàng và cập nhật trạng thái kệ.");

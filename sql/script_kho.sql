@@ -57,7 +57,7 @@ CREATE TABLE nhan_vien (
                            ho_ten VARCHAR(150) NOT NULL,
                            so_dien_thoai VARCHAR(15),
                            ngay_vao_lam DATE NOT NULL,
-                           trang_thai VARCHAR(50) DEFAULT 'Đang làm việc'
+                           trang_thai VARCHAR(50) DEFAULT 'Đang làm'
 ) ENGINE=InnoDB;
 
 -- 7. Thủ kho (Kế thừa từ Nhân viên)
@@ -141,8 +141,5 @@ CREATE TABLE chi_tiet_phieu_xuat (
                                      so_luong_xuat INT NOT NULL CHECK (so_luong_xuat > 0),
                                      CONSTRAINT fk_ctpx_phieuxuat FOREIGN KEY (ma_phieu_xuat) REFERENCES phieu_xuat(ma_phieu_xuat),
                                      CONSTRAINT fk_ctpx_tonkho FOREIGN KEY (ma_ton_kho) REFERENCES ton_kho(ma_ton_kho)
-<<<<<<< HEAD
+
 ) ENGINE=InnoDB;
-=======
-) ENGINE=InnoDB;
->>>>>>> origin/tv3-len-ke

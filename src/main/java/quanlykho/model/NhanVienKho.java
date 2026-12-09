@@ -1,4 +1,3 @@
-
 package quanlykho.model;
 
 import java.time.LocalDate;
@@ -53,23 +52,16 @@ public class NhanVienKho extends NhanVien {
 
     // --- CODE CỦA TV3: TÍNH NĂNG 3 (LÊN KỆ) ---
     public boolean sapXepHang(TonKho tonKho, ViTriKe viTriKe) {
-        try {
-            quanlykho.dao.TonKhoDAO tonKhoDAO = new quanlykho.dao.TonKhoDAO();
-            quanlykho.dao.ViTriKeDAO viTriKeDAO = new quanlykho.dao.ViTriKeDAO();
-
-            // 1. Cập nhật Mã vị trí cho tồn kho
-            boolean updateTonKho = tonKhoDAO.capNhatViTri(
-                    tonKho.getMaTonKho(), viTriKe.getMaViTri());
-
-            // 2. Cập nhật Trạng thái kệ thành "Có hàng"
-            boolean updateKe = viTriKeDAO.capNhatTrangThai(
-                    viTriKe.getMaViTri(), "Có hàng");
-
-            return updateTonKho && updateKe;
-        } catch (Exception e) {
-            e.printStackTrace();
+        if (tonKho == null || viTriKe == null) {
             return false;
         }
+        quanlykho.dao.TonKhoDAO tonKhoDAO = new quanlykho.dao.TonKhoDAO();
+        boolean ok = tonKhoDAO.sapXepHang(tonKho.getMaTonKho(), viTriKe.getMaViTri(), tonKho.getMaViTri());
+        if (ok) {
+            tonKho.setMaViTri(viTriKe.getMaViTri());
+            viTriKe.setTrangThai("Có hàng");
+        }
+        return ok;
     }
 
     // --- CODE CỦA TV2: TÍNH NĂNG NHẬP HÀNG ---

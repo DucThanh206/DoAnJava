@@ -140,7 +140,7 @@ public class PhieuNhapDAO {
                     ChiTietPhieuNhapDAO.khoaSanPham(conn, maSanPham);
                 }
                 for (ChiTietPhieuNhap dong : chiTiet) {
-                    ChiTietPhieuNhapDAO.taoHoacCapNhatTonKho(conn, dong);
+                    dong.taoHoacCapNhatTonKho(conn);
                 }
 
                 try (PreparedStatement ps = conn.prepareStatement("""
@@ -200,5 +200,4 @@ public class PhieuNhapDAO {
             original.addSuppressed(rollbackError);
         }
     }
-
 }

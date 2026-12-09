@@ -75,7 +75,30 @@ public class ChiTietPhieuNhapDAO {
         }
     }
 
-    static void taoHoacCapNhatTonKho(Connection conn, ChiTietPhieuNhap chiTiet) throws SQLException {
+    public static void taoHoacCapNhatTonKho(ChiTietPhieuNhap chiTiet) throws SQLException {
+        if (chiTiet == null || !chiTiet.kiemTraSoLuongVaDonGia()) {
+            throw new IllegalArgumentException("Chi tiết phiếu nhập không hợp lệ.");
+        }
+        try (Connection conn = DBConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                khoaSanPham(conn, chiTiet.getMaSanPham());
+                taoHoacCapNhatTonKho(conn, chiTiet);
+                conn.commit();
+            } catch (SQLException | RuntimeException e) {
+                try {
+                    conn.rollback();
+                } catch (SQLException rollbackError) {
+                    e.addSuppressed(rollbackError);
+                }
+                throw e;
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        }
+    }
+
+    public static void taoHoacCapNhatTonKho(Connection conn, ChiTietPhieuNhap chiTiet) throws SQLException {
         if (!chiTiet.kiemTraSoLuongVaDonGia()) {
             throw new IllegalArgumentException("Chi tiết phiếu nhập không hợp lệ.");
         }

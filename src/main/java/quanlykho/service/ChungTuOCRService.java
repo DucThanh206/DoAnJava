@@ -2,19 +2,25 @@ package quanlykho.service;
 
 import quanlykho.dao.ChungTuOCRDAO;
 import quanlykho.model.ChungTuOCR;
+import quanlykho.util.NhapLieu;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Nghiệp vụ OCR mô phỏng: đọc CSV và chuyển thành nội dung nhận dạng để nhân viên kiểm tra. */
 public class ChungTuOCRService {
+    public record DongOCR(String maSanPham, String tenSanPham, int soLuong,
+                          double donGia, LocalDate hanSuDung) {}
+    public record DuLieuOCR(String maNhaCungCap, String tenNhaCungCap,
+                            List<DongOCR> danhSachHang, List<String> canhBao) {}
+
     private final ChungTuOCRDAO dao;
 
     public ChungTuOCRService() { this(new ChungTuOCRDAO()); }
@@ -68,7 +74,7 @@ public class ChungTuOCRService {
             if (soLuong <= 0 || donGia < 0) throw new IOException("Số lượng phải > 0 và đơn giá không âm (dòng " + (i + 1) + ").");
             try {
                 LocalDate.parse(cell(cells, idxHsd));
-            } catch (java.time.format.DateTimeParseException ex) {
+            } catch (DateTimeParseException ex) {
                 throw new IOException("Hạn sử dụng phải theo định dạng yyyy-MM-dd tại dòng " + (i + 1) + ".");
             }
             if (soDong == 0) {
@@ -89,6 +95,117 @@ public class ChungTuOCRService {
                 LocalDateTime.now(), noiDung.toString(), ChungTuOCR.CHO_XAC_NHAN);
         if (!dao.them(chungTu)) throw new java.sql.SQLException("Không lưu được chứng từ OCR.");
         return chungTu;
+    }
+
+    /** Phân tích nội dung nhận dạng đã xác nhận để hỗ trợ điền Phiếu nhập (Bước 8 TN2). */
+    public DuLieuOCR phanTichNoiDung(String noiDungNhanDang) {
+        String maNcc = null;
+        String tenNcc = "";
+        List<DongOCR> danhSachHang = new ArrayList<>();
+        List<String> canhBao = new ArrayList<>();
+        if (noiDungNhanDang == null || noiDungNhanDang.isBlank()) {
+            canhBao.add("Nội dung nhận dạng đang trống.");
+            return new DuLieuOCR(null, "", danhSachHang, canhBao);
+        }
+
+        String[] rawLines = noiDungNhanDang.split("\\r?\\n");
+        for (int i = 0; i < rawLines.length; i++) {
+            String line = rawLines[i].trim();
+            if (line.isEmpty()) continue;
+
+            if (line.startsWith("Nhà cung cấp:")) {
+                String phanNcc = line.substring("Nhà cung cấp:".length()).trim();
+                int idxDash = phanNcc.indexOf('-');
+                if (idxDash >= 0) {
+                    maNcc = phanNcc.substring(0, idxDash).trim();
+                    tenNcc = phanNcc.substring(idxDash + 1).trim();
+                } else {
+                    maNcc = phanNcc;
+                }
+                continue;
+            }
+
+            if (line.contains("Mã SP:")) {
+                String[] subLines = line.split(";");
+                for (String sub : subLines) {
+                    String itemLine = sub.trim();
+                    if (itemLine.startsWith("-")) {
+                        itemLine = itemLine.substring(1).trim();
+                    }
+                    if (itemLine.isEmpty()) continue;
+                    try {
+                        danhSachHang.add(parseDongMatHang(itemLine));
+                    } catch (IllegalArgumentException ex) {
+                        canhBao.add("Dòng " + (i + 1) + " không đọc được tự động (" + ex.getMessage() + "): " + itemLine);
+                    }
+                }
+            } else if (maNcc == null && line.contains("-") && !line.startsWith("KẾT QUẢ") && !line.startsWith("Ghi chú")) {
+                int idxDash = line.indexOf('-');
+                String candidate = line.substring(0, idxDash).trim();
+                if (!candidate.isEmpty() && !candidate.contains(" ")) {
+                    maNcc = candidate;
+                    tenNcc = line.substring(idxDash + 1).trim();
+                }
+            }
+        }
+        return new DuLieuOCR(maNcc, tenNcc, danhSachHang, canhBao);
+    }
+
+    private static DongOCR parseDongMatHang(String itemLine) {
+        String maSp = null;
+        String tenSp = "";
+        Integer soLuong = null;
+        Double donGia = null;
+        LocalDate hanSuDung = null;
+
+        String[] parts = itemLine.split("\\|");
+        for (String part : parts) {
+            String p = part.trim();
+            if (p.startsWith("Mã SP:")) {
+                maSp = p.substring("Mã SP:".length()).trim();
+            } else if (p.startsWith("Tên:")) {
+                tenSp = p.substring("Tên:".length()).trim();
+            } else if (p.startsWith("Số lượng:")) {
+                String val = p.substring("Số lượng:".length()).trim();
+                try {
+                    soLuong = Integer.parseInt(val);
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException("số lượng không hợp lệ");
+                }
+            } else if (p.startsWith("Đơn giá:")) {
+                String val = p.substring("Đơn giá:".length()).trim().replace(",", ".");
+                try {
+                    donGia = Double.parseDouble(val);
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException("đơn giá không hợp lệ");
+                }
+            } else if (p.startsWith("Hạn sử dụng:")) {
+                String val = p.substring("Hạn sử dụng:".length()).trim();
+                try {
+                    hanSuDung = LocalDate.parse(val);
+                } catch (DateTimeParseException e) {
+                    try {
+                        hanSuDung = LocalDate.parse(val, NhapLieu.DINH_DANG_NGAY);
+                    } catch (DateTimeParseException e2) {
+                        throw new IllegalArgumentException("hạn sử dụng không đúng định dạng");
+                    }
+                }
+            }
+        }
+
+        if (maSp == null || maSp.isBlank()) {
+            throw new IllegalArgumentException("thiếu mã sản phẩm");
+        }
+        if (soLuong == null || soLuong <= 0) {
+            throw new IllegalArgumentException("số lượng phải > 0");
+        }
+        if (donGia == null || donGia < 0) {
+            throw new IllegalArgumentException("đơn giá không hợp lệ");
+        }
+        if (hanSuDung == null) {
+            throw new IllegalArgumentException("thiếu hạn sử dụng");
+        }
+        return new DongOCR(maSp, tenSp, soLuong, donGia, hanSuDung);
     }
 
     public boolean capNhatNoiDung(String maChungTu, String noiDung) throws java.sql.SQLException {

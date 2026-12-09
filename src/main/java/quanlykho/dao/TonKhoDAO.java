@@ -67,8 +67,57 @@ public class TonKhoDAO {
         }
     }
 
+    /**
+     * Cập nhật vị trí tồn kho, đặt kệ mới thành 'Có hàng' và cập nhật lại kệ cũ (nếu có)
+     * trong cùng một transaction.
+     */
+    public boolean sapXepHang(String maTonKho, String maViTriMoi, String maViTriCu) {
+        String sqlCapNhatTon = "UPDATE ton_kho SET ma_vi_tri = ? WHERE ma_ton_kho = ?";
+        String sqlCapNhatKeMoi = "UPDATE vi_tri_ke SET trang_thai = 'Có hàng' WHERE ma_vi_tri = ?";
+        String sqlCapNhatKeCu = "UPDATE vi_tri_ke SET trang_thai = "
+                + "CASE WHEN EXISTS (SELECT 1 FROM ton_kho WHERE ma_vi_tri = ? AND so_luong > 0) "
+                + "THEN 'Có hàng' ELSE 'Trống' END WHERE ma_vi_tri = ?";
+        try (Connection conn = DBConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement psTon = conn.prepareStatement(sqlCapNhatTon);
+                 PreparedStatement psKeMoi = conn.prepareStatement(sqlCapNhatKeMoi)) {
+                psTon.setString(1, maViTriMoi);
+                psTon.setString(2, maTonKho);
+                if (psTon.executeUpdate() != 1) {
+                    conn.rollback();
+                    return false;
+                }
+
+                psKeMoi.setString(1, maViTriMoi);
+                if (psKeMoi.executeUpdate() != 1) {
+                    conn.rollback();
+                    return false;
+                }
+
+                if (maViTriCu != null && !maViTriCu.isBlank() && !maViTriCu.equalsIgnoreCase(maViTriMoi)) {
+                    try (PreparedStatement psKeCu = conn.prepareStatement(sqlCapNhatKeCu)) {
+                        psKeCu.setString(1, maViTriCu);
+                        psKeCu.setString(2, maViTriCu);
+                        psKeCu.executeUpdate();
+                    }
+                }
+
+                conn.commit();
+                return true;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
     public int demHangTaiViTri(String maViTri) {
-        String sql = "SELECT SUM(so_luong) FROM ton_kho WHERE ma_vi_tri = ?";
+        String sql = "SELECT COALESCE(SUM(so_luong), 0) FROM ton_kho WHERE ma_vi_tri = ? AND so_luong > 0";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, maViTri);
@@ -177,8 +226,4 @@ public class TonKhoDAO {
                 rs.getDate("han_su_dung")
         );
     }
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> origin/tv3-len-ke

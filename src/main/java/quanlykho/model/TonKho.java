@@ -1,5 +1,7 @@
 package quanlykho.model;
 
+import quanlykho.dao.TonKhoDAO;
+
 import java.util.Date;
 
 public class TonKho {
@@ -17,6 +19,18 @@ public class TonKho {
         this.maViTri = maViTri;
         this.soLuong = soLuong;
         this.hanSuDung = hanSuDung;
+    }
+
+    /** Tăng hoặc giảm số lượng tồn; không cho phép số lượng âm (Bài 2c). */
+    public boolean capNhatSoLuong(int delta) {
+        if (this.soLuong + delta < 0) {
+            throw new IllegalArgumentException("Số lượng tồn kho không được phép âm.");
+        }
+        boolean ok = new TonKhoDAO().capNhatSoLuong(this.maTonKho, delta);
+        if (ok) {
+            this.soLuong += delta;
+        }
+        return ok;
     }
 
     public String getMaTonKho() { return maTonKho; }
@@ -42,8 +56,4 @@ public class TonKho {
         java.util.Date today = new java.util.Date();
         return this.hanSuDung.before(today); // Trả về true nếu đã hết hạn
     }
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> origin/tv3-len-ke

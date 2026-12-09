@@ -12,8 +12,6 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.text.Normalizer;
 
 /** Nghiệp vụ cảnh báo hạn sử dụng, tồn tối thiểu và điều kiện bảo quản. */
 public class BaoQuanService {
@@ -62,7 +60,7 @@ public class BaoQuanService {
         return baoQuanDAO.layTonKhoTheoKho(maKho);
     }
 
-    /** Di chuyển lô hàng sang kệ trống, cùng kho và đúng điều kiện bảo quản. */
+    /** Di chuyển lô hàng sang kệ phù hợp (Trống hoặc Có hàng) cùng kho và đúng điều kiện bảo quản. */
     public boolean diChuyenHang(String maKho, String maTonKho, String maViTriMoi) throws SQLException {
         BaoQuanDAO.TonKhoBaoQuan ton = null;
         for (BaoQuanDAO.TonKhoBaoQuan item : baoQuanDAO.layTonKhoTheoKho(maKho)) {
@@ -76,7 +74,10 @@ public class BaoQuanService {
         }
         if (keMoi == null) throw new IllegalArgumentException("Vị trí mới không thuộc kho đã chọn.");
         if (keMoi.getMaViTri().equalsIgnoreCase(ton.maViTri())) throw new IllegalArgumentException("Đây đã là vị trí hiện tại.");
-        if (!"Trống".equalsIgnoreCase(keMoi.getTrangThai())) throw new IllegalArgumentException("Kệ đích không ở trạng thái Trống.");
+        if (!"Trống".equalsIgnoreCase(keMoi.getTrangThai())
+                && !"Có hàng".equalsIgnoreCase(keMoi.getTrangThai())) {
+            throw new IllegalArgumentException("Trạng thái kệ đích không hợp lệ.");
+        }
         if (!cungLoaiBaoQuan(ton.yeuCauBaoQuan(), keMoi.getLoaiBaoQuan())) {
             throw new IllegalArgumentException("Kệ đích không phù hợp yêu cầu bảo quản.");
         }
@@ -84,32 +85,15 @@ public class BaoQuanService {
         TonKho model = new TonKho(ton.maTonKho(), ton.maSanPham(), ton.maViTri(), ton.soLuong(),
                 ton.hanSuDung() == null ? null : java.sql.Date.valueOf(ton.hanSuDung()));
         NhanVienKho nhanVienKho = new NhanVienKho();
-        if (!nhanVienKho.sapXepHang(model, keMoi)) throw new SQLException("Không thể cập nhật vị trí tồn kho/kệ đích.");
-
-        // Cập nhật trạng thái kệ cũ sau khi chuyển lô hàng.
-        if (ton.maViTri() != null && baoQuanDAO.demSoLuongConLaiTaiViTri(ton.maViTri()) == 0) {
-            if (!baoQuanDAO.capNhatTrangThaiKe(ton.maViTri(), "Trống")) {
-                throw new SQLException("Đã chuyển hàng nhưng không cập nhật được trạng thái kệ cũ.");
-            }
+        if (!nhanVienKho.sapXepHang(model, keMoi)) {
+            throw new SQLException("Không thể cập nhật vị trí tồn kho và trạng thái kệ.");
         }
         return true;
     }
 
-    /** Chuẩn hóa các mô tả chi tiết về 3 nhóm Thường / Mát / Lạnh. */
+    /** Chuẩn hóa điều kiện bảo quản về 3 nhóm Thường / Mát / Lạnh. */
     public static boolean cungLoaiBaoQuan(String yeuCau, String loaiKe) {
-        String a = nhomBaoQuan(yeuCau);
-        String b = nhomBaoQuan(loaiKe);
-        return a != null && a.equals(b);
-    }
-
-    private static String nhomBaoQuan(String text) {
-        if (text == null || text.isBlank()) return null;
-        String s = Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('đ', 'd'), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "");
-        if (s.contains("lanh") || s.contains("dong") || s.contains("-18")) return "LANH";
-        if (s.contains("kho rao") || s.contains("thoang mat") || s.contains("tranh anh sang") || s.contains("thuong") || s.contains("nhiet do thuong")) return "THUONG";
-        if (s.contains("mat") || s.contains("2-8") || s.contains("cool")) return "MAT";
-        return s.trim();
+        return ViTriKe.cungLoaiBaoQuan(yeuCau, loaiKe);
     }
 
     private static String moTa(BaoQuanDAO.TonKhoBaoQuan tk) {

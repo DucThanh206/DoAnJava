@@ -6,11 +6,15 @@ import quanlykho.dao.PhieuNhapDAO;
 import quanlykho.dao.SanPhamDAO;
 import quanlykho.dao.ThuKhoDAO;
 import quanlykho.model.ChiTietPhieuNhap;
+import quanlykho.model.ChungTuOCR;
 import quanlykho.model.NhaCungCap;
 import quanlykho.model.NhanVienKho;
 import quanlykho.model.PhieuNhap;
 import quanlykho.model.SanPham;
 import quanlykho.model.ThuKho;
+import quanlykho.service.ChungTuOCRService;
+import quanlykho.service.ChungTuOCRService.DongOCR;
+import quanlykho.service.ChungTuOCRService.DuLieuOCR;
 import quanlykho.service.PhieuNhapService;
 import quanlykho.util.NhapLieu;
 
@@ -31,6 +35,7 @@ public final class NhapHangMenu {
     private static final SanPhamDAO SAN_PHAM_DAO = new SanPhamDAO();
     private static final PhieuNhapDAO PHIEU_NHAP_DAO = new PhieuNhapDAO();
     private static final PhieuNhapService PHIEU_NHAP_SERVICE = new PhieuNhapService(PHIEU_NHAP_DAO);
+    private static final ChungTuOCRService CHUNG_TU_OCR_SERVICE = new ChungTuOCRService();
 
     private NhapHangMenu() {
     }
@@ -94,8 +99,47 @@ public final class NhapHangMenu {
     }
 
     private static void lapPhieuNhap() throws SQLException {
+        String maChungTuNhap = NhapLieu.docChuoi("Mã chứng từ OCR đã xác nhận (Enter nếu nhập tay)");
+        String maChungTu = null;
+        DuLieuOCR duLieuOCR = null;
+
+        if (!maChungTuNhap.isBlank()) {
+            maChungTu = maChungTuNhap.trim();
+            ChungTuOCR chungTu = CHUNG_TU_OCR_SERVICE.timTheoMa(maChungTu);
+            if (chungTu == null) {
+                NhapLieu.inLoi("Không tìm thấy chứng từ OCR mã " + maChungTu + ".");
+                return;
+            }
+            if (!ChungTuOCR.DA_XAC_NHAN.equals(chungTu.getTrangThai())) {
+                NhapLieu.inLoi("Chỉ dùng được chứng từ ở trạng thái 'Đã xác nhận' (hiện tại: "
+                        + chungTu.getTrangThai() + ").");
+                return;
+            }
+            duLieuOCR = CHUNG_TU_OCR_SERVICE.phanTichNoiDung(chungTu.getNoiDungNhanDang());
+            System.out.println("----- Nội dung chứng từ " + maChungTu + " -----");
+            System.out.println(chungTu.getNoiDungNhanDang());
+            System.out.println("------------------------------------------");
+            for (String cb : duLieuOCR.canhBao()) {
+                NhapLieu.inLoi(cb);
+            }
+        }
+
         inDanhSachNhaCungCap();
-        String maNhaCungCap = NhapLieu.docChuoiKhongRong("Mã nhà cung cấp");
+        String maNhaCungCap = null;
+        if (duLieuOCR != null && duLieuOCR.maNhaCungCap() != null && !duLieuOCR.maNhaCungCap().isBlank()) {
+            Optional<NhaCungCap> nccOcr = NHA_CUNG_CAP_DAO.timTheoMa(duLieuOCR.maNhaCungCap());
+            if (nccOcr.isPresent()) {
+                System.out.println("Nhà cung cấp từ OCR: " + nccOcr.get().getMaNhaCungCap()
+                        + " - " + nccOcr.get().getTenNhaCungCap());
+                String nccNhap = NhapLieu.docChuoi("Mã nhà cung cấp (Enter để giữ " + nccOcr.get().getMaNhaCungCap() + ")");
+                maNhaCungCap = nccNhap.isBlank() ? nccOcr.get().getMaNhaCungCap() : nccNhap;
+            } else {
+                NhapLieu.inLoi("Mã nhà cung cấp từ OCR (" + duLieuOCR.maNhaCungCap() + ") chưa có trong hệ thống.");
+            }
+        }
+        if (maNhaCungCap == null) {
+            maNhaCungCap = NhapLieu.docChuoiKhongRong("Mã nhà cung cấp");
+        }
         if (NHA_CUNG_CAP_DAO.timTheoMa(maNhaCungCap).isEmpty()) {
             NhapLieu.inLoi("Không tìm thấy nhà cung cấp.");
             return;
@@ -104,10 +148,46 @@ public final class NhapHangMenu {
         inDanhSachSanPham();
         String maPhieuNhap = NhapLieu.docChuoiKhongRong("Mã phiếu nhập");
         String maNhanVienLap = NhapLieu.docChuoiKhongRong("Mã nhân viên lập phiếu");
-        String maChungTuNhap = NhapLieu.docChuoi("Mã chứng từ OCR (Enter nếu nhập tay)");
         PhieuNhap phieuNhap = new PhieuNhap(maPhieuNhap, LocalDate.now(), maNhaCungCap, maNhanVienLap,
-                maChungTuNhap.isBlank() ? null : maChungTuNhap, PhieuNhap.CHO_DUYET);
+                maChungTu, PhieuNhap.CHO_DUYET);
 
+        if (duLieuOCR != null && !duLieuOCR.danhSachHang().isEmpty()
+                && NhapLieu.xacNhan("Tự động điền các dòng hàng từ chứng từ OCR để kiểm tra")) {
+            for (DongOCR dong : duLieuOCR.danhSachHang()) {
+                Optional<SanPham> sanPham = SAN_PHAM_DAO.timTheoMa(dong.maSanPham());
+                if (sanPham.isEmpty()) {
+                    NhapLieu.inLoi("Sản phẩm mã " + dong.maSanPham() + " chưa tồn tại trong hệ thống, bỏ qua dòng này.");
+                    continue;
+                }
+                System.out.printf("Dòng OCR: %s - %s | SL: %d | Đơn giá: %.2f | HSD: %s%n",
+                        dong.maSanPham(), sanPham.get().getTenSanPham(),
+                        dong.soLuong(), dong.donGia(), dong.hanSuDung());
+                int soLuong = dong.soLuong();
+                double donGia = dong.donGia();
+                LocalDate hanSuDung = dong.hanSuDung();
+                if (NhapLieu.xacNhan("Chỉnh sửa thông tin dòng hàng này trước khi lưu")) {
+                    soLuong = NhapLieu.docSoNguyen("Số lượng nhập", 1, Integer.MAX_VALUE);
+                    donGia = docDonGia();
+                    hanSuDung = NhapLieu.docNgay("Hạn sử dụng");
+                }
+                String maChiTiet = NhapLieu.docChuoiKhongRong("Mã chi tiết phiếu nhập cho " + dong.maSanPham());
+                phieuNhap.themChiTiet(
+                        new ChiTietPhieuNhap(maChiTiet, maPhieuNhap, dong.maSanPham(), soLuong, donGia, hanSuDung));
+            }
+            if (!phieuNhap.getChiTiet().isEmpty() && NhapLieu.xacNhan("Thêm dòng sản phẩm khác ngoài chứng từ")) {
+                nhapCacDongThuCong(phieuNhap, maPhieuNhap);
+            }
+        }
+
+        if (phieuNhap.getChiTiet().isEmpty()) {
+            nhapCacDongThuCong(phieuNhap, maPhieuNhap);
+        }
+
+        PHIEU_NHAP_SERVICE.taoPhieuNhap(phieuNhap);
+        NhapLieu.inThanhCong("Đã lập phiếu nhập " + maPhieuNhap + " ở trạng thái " + PhieuNhap.CHO_DUYET + ".");
+    }
+
+    private static void nhapCacDongThuCong(PhieuNhap phieuNhap, String maPhieuNhap) throws SQLException {
         do {
             String maSanPham = NhapLieu.docChuoiKhongRong("Mã sản phẩm");
             Optional<SanPham> sanPham = SAN_PHAM_DAO.timTheoMa(maSanPham);
@@ -122,9 +202,6 @@ public final class NhapHangMenu {
             phieuNhap.themChiTiet(
                     new ChiTietPhieuNhap(maChiTiet, maPhieuNhap, maSanPham, soLuong, donGia, hanSuDung));
         } while (NhapLieu.xacNhan("Thêm dòng sản phẩm khác"));
-
-        PHIEU_NHAP_SERVICE.taoPhieuNhap(phieuNhap);
-        NhapLieu.inThanhCong("Đã lập phiếu nhập " + maPhieuNhap + " ở trạng thái " + PhieuNhap.CHO_DUYET + ".");
     }
 
     private static double docDonGia() {

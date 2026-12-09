@@ -1,4 +1,3 @@
-
 package quanlykho.model;
 
 import java.time.LocalDate;
@@ -41,14 +40,17 @@ public class ThuKho extends NhanVien {
     }
 
     // TV5 - Phân công công việc cho nhân viên kho
-    /** Giao công việc chính cho nhân viên kho phụ trách. */
+    /** Giao công việc chính cho nhân viên kho thuộc quyền quản lý của thủ kho. */
     public void phanCongCongViec(NhanVienKho nhanVienKho, String congViecChinh) {
         if (nhanVienKho == null) {
             throw new IllegalArgumentException("Nhân viên kho không được để trống.");
         }
-
+        if (getMaNhanVien() != null && nhanVienKho.getMaThuKhoQuanLy() != null
+                && !getMaNhanVien().equalsIgnoreCase(nhanVienKho.getMaThuKhoQuanLy())) {
+            throw new IllegalArgumentException("Nhân viên kho '" + nhanVienKho.getMaNhanVien()
+                    + "' không thuộc quyền quản lý của thủ kho '" + getMaNhanVien() + "'.");
+        }
         nhanVienKho.setCongViecChinh(congViecChinh);
-        nhanVienKho.setMaThuKhoQuanLy(getMaNhanVien());
     }
 
     @Override

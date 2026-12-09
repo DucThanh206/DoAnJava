@@ -1,7 +1,11 @@
 package quanlykho.dao;
 
+import quanlykho.model.ViTriKe;
 import quanlykho.util.DBConnection;
-import java.sql.*;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 
 public class ViTriKeDAO {
     public boolean capNhatTrangThai(String maViTri, String trangThai) {
@@ -25,15 +29,11 @@ public class ViTriKeDAO {
             ResultSet rs = ps.executeQuery();
             if (rs.next()) {
                 String loaiKe = rs.getString("loai_bao_quan");
-                return loaiKe != null && loaiKe.equalsIgnoreCase(yeuCauBaoQuan);
+                return ViTriKe.cungLoaiBaoQuan(yeuCauBaoQuan, loaiKe);
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
         return false;
     }
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> origin/tv3-len-ke

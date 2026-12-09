@@ -137,7 +137,7 @@ public final class NhanSuMenu {
         String maKho = NhapLieu.docChuoiKhongRong("Mã kho phụ trách");
 
         ThuKho tk = new ThuKho(ma, hoTen, sdt.isEmpty() ? null : sdt,
-                ngayVaoLam, "Đang làm việc", ngayBoNhiem, maKho);
+                ngayVaoLam, "Đang làm", ngayBoNhiem, maKho);
         try {
             SERVICE.themThuKho(tk);
             NhapLieu.inThanhCong("Đã thêm thủ kho " + ma + " - " + hoTen);
@@ -157,7 +157,7 @@ public final class NhanSuMenu {
         String maThuKho = NhapLieu.docChuoiKhongRong("Mã thủ kho quản lý");
 
         NhanVienKho nvk = new NhanVienKho(ma, hoTen, sdt.isEmpty() ? null : sdt,
-                ngayVaoLam, "Đang làm việc", congViec, maThuKho);
+                ngayVaoLam, "Đang làm", congViec, maThuKho);
         try {
             SERVICE.themNhanVienKho(nvk);
             NhapLieu.inThanhCong("Đã thêm nhân viên kho " + ma + " - " + hoTen);
@@ -241,15 +241,13 @@ public final class NhanSuMenu {
 
     private static String chonTrangThaiNhanVien(String hienTai) {
         System.out.println("Trạng thái hiện tại: " + hienTai);
-        System.out.println("  1. Đang làm việc");
-        System.out.println("  2. Nghỉ phép");
-        System.out.println("  3. Nghỉ việc");
+        System.out.println("  1. Đang làm");
+        System.out.println("  2. Đã nghỉ");
         System.out.println("  0. Giữ nguyên");
-        int chon = NhapLieu.docSoNguyen("Chọn trạng thái", 0, 3);
+        int chon = NhapLieu.docSoNguyen("Chọn trạng thái", 0, 2);
         return switch (chon) {
-            case 1 -> "Đang làm việc";
-            case 2 -> "Nghỉ phép";
-            case 3 -> "Nghỉ việc";
+            case 1 -> "Đang làm";
+            case 2 -> "Đã nghỉ";
             default -> hienTai;
         };
     }
@@ -345,12 +343,12 @@ public final class NhanSuMenu {
             if (ketQua.isEmpty()) {
                 System.out.println("Không có dữ liệu chấm công trong tháng " + thang + "/" + nam + ".");
             } else {
-                System.out.printf("%-10s %-12s %-12s %-12s %-12s%n",
-                        "Mã NV", "Số ngày công", "Đi muộn", "Về sớm", "Tổng giờ");
-                System.out.println("-".repeat(62));
+                System.out.printf("%-10s %-14s %-12s %-12s%n",
+                        "Mã NV", "Số ngày công", "Đi trễ", "Tổng giờ");
+                System.out.println("-".repeat(52));
                 for (ThongKeNhanVien tk : ketQua.values()) {
-                    System.out.printf("%-10s %-12d %-12d %-12d %-12.2f%n",
-                            tk.maNhanVien, tk.soNgayCong, tk.soLanDiMuon, tk.soLanVeSom, tk.getTongGioLam());
+                    System.out.printf("%-10s %-14d %-12d %-12.2f%n",
+                            tk.maNhanVien, tk.soNgayCong, tk.soLanDiTre, tk.getTongGioLam());
                 }
             }
         } catch (SQLException e) {
@@ -362,9 +360,17 @@ public final class NhanSuMenu {
     private static void phanCongCongViec() {
         NhapLieu.inTieuDe("Phân công công việc cho Nhân viên kho");
         String maThuKho = NhapLieu.docChuoiKhongRong("Mã thủ kho phân công (vd: TK01)");
-        String maNV = NhapLieu.docChuoiKhongRong("Mã nhân viên kho (vd: NV01)");
-        String congViec = chonCongViecChinh();
         try {
+            List<NhanVienKho> dsThuocQuyen = SERVICE.layNhanVienKhoTheoThuKho(maThuKho);
+            if (!dsThuocQuyen.isEmpty()) {
+                System.out.println("Nhân viên kho thuộc quyền quản lý của " + maThuKho + ":");
+                for (NhanVienKho item : dsThuocQuyen) {
+                    System.out.printf("- %s | %s | Công việc hiện tại: %s%n",
+                            item.getMaNhanVien(), item.getHoTen(), giaTri(item.getCongViecChinh()));
+                }
+            }
+            String maNV = NhapLieu.docChuoiKhongRong("Mã nhân viên kho (vd: NV01)");
+            String congViec = chonCongViecChinh();
             NhanVienKho nvk = SERVICE.phanCongCongViec(maThuKho, maNV, congViec);
             NhapLieu.inThanhCong("Đã phân công '" + nvk.getCongViecChinh() + "' cho "
                     + nvk.getMaNhanVien() + " (" + nvk.getHoTen() + "), Thủ kho quản lý: " + nvk.getMaThuKhoQuanLy());

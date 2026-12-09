@@ -65,20 +65,22 @@ public final class LenKeMenu {
             return;
         }
 
-        System.out.println("Các vị trí kệ TRỐNG và PHÙ HỢP bảo quản (" + yeuCauBQ + "):");
+        System.out.println("Các vị trí kệ PHÙ HỢP bảo quản (" + yeuCauBQ + "):");
         boolean coKePhuHop = false;
 
         for (ViTriKe v : dsViTri) {
-            if ("Trống".equalsIgnoreCase(v.getTrangThai())
+            boolean trangThaiHopLe = "Trống".equalsIgnoreCase(v.getTrangThai())
+                    || "Có hàng".equalsIgnoreCase(v.getTrangThai());
+            if (trangThaiHopLe
                     && viTriKeDAO.kiemTraPhuHopBaoQuan(v.getMaViTri(), yeuCauBQ)) {
-                System.out.printf("- Mã vị trí: %s | Dãy: %s | Tầng: %d%n",
-                        v.getMaViTri(), v.getDayKe(), v.getTang());
+                System.out.printf("- Mã vị trí: %s | Dãy: %s | Tầng: %d | Trạng thái: %s%n",
+                        v.getMaViTri(), v.getDayKe(), v.getTang(), v.getTrangThai());
                 coKePhuHop = true;
             }
         }
 
         if (!coKePhuHop) {
-            NhapLieu.inLoi("Không có vị trí kệ trống nào phù hợp với yêu cầu bảo quản của sản phẩm.");
+            NhapLieu.inLoi("Không có vị trí kệ nào phù hợp với yêu cầu bảo quản của sản phẩm.");
             NhapLieu.tamDung();
             return;
         }
@@ -100,8 +102,9 @@ public final class LenKeMenu {
         }
 
         // 4. Kiểm tra lại lần cuối (Kịch bản 3)
-        if (!"Trống".equalsIgnoreCase(keChon.getTrangThai())) {
-            NhapLieu.inLoi("Vị trí kệ này không trống!");
+        if (!"Trống".equalsIgnoreCase(keChon.getTrangThai())
+                && !"Có hàng".equalsIgnoreCase(keChon.getTrangThai())) {
+            NhapLieu.inLoi("Trạng thái vị trí kệ không hợp lệ!");
             NhapLieu.tamDung();
             return;
         }

@@ -1,5 +1,9 @@
 package quanlykho.model;
 
+import quanlykho.dao.ChiTietPhieuNhapDAO;
+
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDate;
 
 public class ChiTietPhieuNhap {
@@ -26,6 +30,16 @@ public class ChiTietPhieuNhap {
                 && soLuongNhap > 0
                 && Double.isFinite(donGiaNhap) && donGiaNhap >= 0
                 && hanSuDung != null;
+    }
+
+    /** Tạo mới hoặc cộng dồn tồn kho theo Sản phẩm và Hạn sử dụng (Bài 2c). */
+    public void taoHoacCapNhatTonKho() throws SQLException {
+        ChiTietPhieuNhapDAO.taoHoacCapNhatTonKho(this);
+    }
+
+    /** Phiên bản dùng chung Connection trong transaction nhập kho. */
+    public void taoHoacCapNhatTonKho(Connection conn) throws SQLException {
+        ChiTietPhieuNhapDAO.taoHoacCapNhatTonKho(conn, this);
     }
 
     public String getMaChiTiet() { return maChiTiet; }

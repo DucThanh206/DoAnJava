@@ -43,14 +43,14 @@ INSERT INTO ton_kho (ma_ton_kho, ma_san_pham, ma_vi_tri, so_luong, han_su_dung) 
 ('TKHO04', 'SP04', 'VT04', 15, '2027-09-20'),
 ('TKHO05', 'SP05', 'VT01', 30, '2027-08-10');
 
--- 6. Nhân viên
+-- 6. Nhân viên (Đang làm / Đã nghỉ)
 INSERT INTO nhan_vien (ma_nhan_vien, ho_ten, so_dien_thoai, ngay_vao_lam, trang_thai) VALUES
-('TK01', 'Nguyễn Văn Hùng', '0981111111', '2024-03-01', 'Đang làm việc'),
-('TK02', 'Trần Thị Mai', '0982222222', '2024-06-15', 'Đang làm việc'),
-('NV01', 'Lê Minh Tuấn', '0983333333', '2025-01-10', 'Đang làm việc'),
-('NV02', 'Phạm Ngọc Lan', '0984444444', '2025-02-20', 'Đang làm việc'),
-('NV03', 'Hoàng Quốc Bảo', '0985555555', '2025-05-05', 'Đang làm việc'),
-('NV04', 'Đỗ Thị Hạnh', '0986666666', '2025-07-01', 'Nghỉ phép');
+('TK01', 'Nguyễn Văn Hùng', '0981111111', '2024-03-01', 'Đang làm'),
+('TK02', 'Trần Thị Mai', '0982222222', '2024-06-15', 'Đang làm'),
+('NV01', 'Lê Minh Tuấn', '0983333333', '2025-01-10', 'Đang làm'),
+('NV02', 'Phạm Ngọc Lan', '0984444444', '2025-02-20', 'Đang làm'),
+('NV03', 'Hoàng Quốc Bảo', '0985555555', '2025-05-05', 'Đang làm'),
+('NV04', 'Đỗ Thị Hạnh', '0986666666', '2025-07-01', 'Đã nghỉ');
 
 -- 7. Thủ kho (Kế thừa từ Nhân viên)
 INSERT INTO thu_kho (ma_nhan_vien, ngay_bo_nhiem, ma_kho_phu_trach) VALUES
@@ -69,7 +69,7 @@ INSERT INTO cham_cong (ma_cham_cong, ma_nhan_vien, ngay_lam, gio_vao, gio_ra, tr
 ('CC001', 'TK01', '2026-12-01', '07:55:00', '17:05:00', 'Đúng giờ'),
 ('CC002', 'NV01', '2026-12-01', '08:00:00', '17:00:00', 'Đúng giờ'),
 ('CC003', 'NV02', '2026-12-01', '08:15:00', '17:10:00', 'Đi trễ'),
-('CC004', 'NV03', '2026-12-02', '07:50:00', '16:30:00', 'Về sớm'),
+('CC004', 'NV03', '2026-12-02', '07:50:00', '16:30:00', 'Đúng giờ'),
 ('CC005', 'TK02', '2026-12-02', '07:58:00', '17:02:00', 'Đúng giờ'),
 ('CC006', 'NV01', '2026-12-03', '08:05:00', NULL, 'Đi trễ');
 
